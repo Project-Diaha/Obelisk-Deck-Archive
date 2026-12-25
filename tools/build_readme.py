@@ -1,4 +1,4 @@
-"""Rebuild README.md from the deck files in decks/.
+"""Rebuild README.md and the deck tables in tables/ from the deck files in decks/.
 
 Run from the repository root after adding or removing decks:
 
@@ -21,6 +21,21 @@ NAME = re.compile(
 )
 PLACEMENT = re.compile(r"\(placement ([^)]*)\)")
 PLACE_NAMES = {"1": "1st", "2": "2nd", "3.5": "Top 4", "8": "Top 8", "16": "Top 16", "32": "Top 32", "64": "Top 64"}
+
+
+LIMIT = 450_000
+
+
+def table_page(name, rows):
+    lines = [f"# Tournament decks: {name}", "",
+             f"{len(rows):,} decks, sorted by date. Columns are read from the file names; words are shown "
+             "with spaces for hyphens. [Back to the README](../README.md).", "",
+             "| Date | Deck type | Event | Player | Record |", "|---|---|---|---|---|"]
+    for r in rows:
+        lines.append(f"| {r['date']} | {words(r['type'])} | {words(r['event'])} | {words(r['player'])} "
+                     f"| [{r['record']}](../decks/{r['file']}) |")
+    lines.append("")
+    return "\n".join(lines)
 
 
 def words(slug):
@@ -153,17 +168,42 @@ def main():
     w("Put the new `.ydk` files in `decks/`, named as above, then run `python tools/build_readme.py` "
       "to rebuild this README.")
     w("")
+    # GitHub stops rendering a Markdown file at about 512 KB, so the full table is split into files under
+    # tables/, one per year, or one per month for a year too big for one file.
+    tables = ROOT / "tables"
+    tables.mkdir(exist_ok=True)
+    for old in tables.glob("*.md"):
+        old.unlink()
+    parts = []
+    by_year = collections.defaultdict(list)
+    for r in rows:
+        by_year[r["date"][:4]].append(r)
+    for year, yrows in sorted(by_year.items()):
+        text = table_page(year, yrows)
+        if len(text.encode("utf-8")) <= LIMIT:
+            parts.append((year, yrows, text))
+            continue
+        by_month = collections.defaultdict(list)
+        for r in yrows:
+            by_month[r["date"][:7]].append(r)
+        for month, mrows in sorted(by_month.items()):
+            parts.append((month, mrows, table_page(month, mrows)))
+    for name, prow, text in parts:
+        (tables / f"{name}.md").write_text(text, encoding="utf-8", newline="\n")
+
     w("## All decks")
     w("")
-    w("Columns are read from the file names, sorted by date. Words are shown with spaces for hyphens.")
+    w("The table of every deck, with columns read from the file names, is split into one page per year "
+      "(per month for the bigger years), because GitHub shows only about the first 512 KB of a page and "
+      "the whole table is larger than that. Each row links to its deck file.")
     w("")
-    w("| Date | Deck type | Event | Player | Record |")
-    w("|---|---|---|---|---|")
-    for r in rows:
-        w(f"| {r['date']} | {words(r['type'])} | {words(r['event'])} | {words(r['player'])} | {r['record']} |")
+    w("| Period | Decks | First | Last |")
+    w("|---|---|---|---|")
+    for name, prow, text in parts:
+        w(f"| [{name}](tables/{name}.md) | {len(prow):,} | {prow[0]['date']} | {prow[-1]['date']} |")
     w("")
     (ROOT / "README.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
-    print(f"{len(rows)} decks listed; {len(skipped)} other files left out")
+    print(f"{len(rows)} decks listed in {len(parts)} table pages; {len(skipped)} other files left out")
     for s in skipped:
         print("  left out:", s, file=sys.stderr)
 
