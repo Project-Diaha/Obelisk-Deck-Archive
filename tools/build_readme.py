@@ -27,7 +27,7 @@ LIMIT = 450_000
 
 
 def table_page(name, rows):
-    lines = [f"# Tournament decks: {name}", "",
+    lines = [f"# Obelisk Deck Archive: {name}", "",
              f"{len(rows):,} decks, sorted by date. Columns are read from the file names; words are shown "
              "with spaces for hyphens. [Back to the README](../README.md).", "",
              "| Date | Deck type | Event | Player | Record |", "|---|---|---|---|---|"]
@@ -78,7 +78,7 @@ def main():
 
     out = []
     w = out.append
-    w("# Tournament Decks")
+    w("# Obelisk Deck Archive")
     w("")
     w("A collection of Yu-Gi-Oh! TCG tournament decklists that placed in an event's top cut, "
       "kept by Destin L Mincy for Project Diaha. It is meant to grow in both directions: older lists "

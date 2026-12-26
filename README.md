@@ -1,4 +1,4 @@
-# Tournament Decks
+# Obelisk Deck Archive
 
 A collection of Yu-Gi-Oh! TCG tournament decklists that placed in an event's top cut, kept by Destin L Mincy for Project Diaha. It is meant to grow in both directions: older lists going back as far as they can be found, and new ones as events happen.
 
